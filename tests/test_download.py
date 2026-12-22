@@ -16,6 +16,7 @@ import httpx
 import pytest
 
 from snakemake_storage_plugin_cached_http import (
+    DEFAULT_USER_AGENT,
     FileMetadata,
     StorageObject,
     StorageProvider,
@@ -424,3 +425,35 @@ async def test_resume_on_partial_file(storage_provider, tmp_path):
     assert local_path.read_bytes() == full_content
 
 
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("user_agent", [None, "MyTool/1.0 (+https://example.com; me@example.com)"])
+async def test_user_agent_header(storage_provider, user_agent):
+    if user_agent is not None:
+        storage_provider.settings.user_agent = user_agent
+    async with storage_provider.client() as client:
+        assert client.headers["User-Agent"] == (user_agent or DEFAULT_USER_AGENT)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("token", "url", "expected"),
+    [
+        (None, "https://zenodo.org/api/records/1", None),
+        ("secret", "https://zenodo.org/api/records/1", "Bearer secret"),
+        ("secret", "https://data.pypsa.org/manifest.yaml", None),
+    ],
+)
+async def test_zenodo_token_header(storage_provider, token, url, expected):
+    received: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        received.append(request.headers.get("Authorization"))
+        return httpx.Response(200)
+
+    storage_provider.settings.zenodo_token = token
+    storage_provider._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    async with storage_provider.httpr("get", url):
+        pass
+    assert received == [expected]

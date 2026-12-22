@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from email.utils import parsedate_to_datetime
+from importlib.metadata import version
 from logging import Logger
 from pathlib import Path
 from posixpath import basename, dirname, join, normpath, relpath
@@ -41,6 +42,11 @@ from . import monkeypatch  # noqa: F401
 from .cache import Cache
 
 logger = get_logger()
+
+DEFAULT_USER_AGENT = (
+    f"snakemake-storage-plugin-cached-http/{version('snakemake-storage-plugin-cached-http')}"
+    " (+https://github.com/PyPSA/snakemake-storage-plugin-cached-http)"
+)
 
 
 class ReretryLoggerAdapter:
@@ -91,6 +97,20 @@ class StorageProviderSettings(SettingsBase):
         metadata={
             "help": "Maximum number of concurrent downloads.",
             "env_var": False,
+        },
+    )
+    user_agent: str = field(
+        default=DEFAULT_USER_AGENT,
+        metadata={
+            "help": "User-Agent header sent with all requests. Zenodo recommends 'Tool/1.0 (+url; contact@email)'.",
+            "env_var": True,
+        },
+    )
+    zenodo_token: str | None = field(
+        default=None,
+        metadata={
+            "help": "Zenodo personal access token, sent as Bearer auth to zenodo.org for higher rate limits.",
+            "env_var": True,
         },
     )
 
@@ -234,7 +254,10 @@ class StorageProvider(StorageProviderBase):
             timeout = httpx.Timeout(60, pool=None)
 
             self._client = httpx.AsyncClient(
-                follow_redirects=True, limits=limits, timeout=timeout
+                follow_redirects=True,
+                limits=limits,
+                timeout=timeout,
+                headers={"User-Agent": self.settings.user_agent},
             )
 
         try:
@@ -274,6 +297,10 @@ class StorageProvider(StorageProviderBase):
         Yields:
             httpx.Response object
         """
+        token = self.settings.zenodo_token
+        if token and urlparse(url).netloc == "zenodo.org":
+            headers = {**(headers or {}), "Authorization": f"Bearer {token}"}
+
         try:
             async with (
                 self.client() as client,

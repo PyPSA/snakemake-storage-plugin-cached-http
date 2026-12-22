@@ -5,6 +5,14 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Changelog
 
+## Unreleased
+
+- Send an identifiable `User-Agent` header with all requests, configurable via the new
+  `user_agent` setting (`SNAKEMAKE_STORAGE_CACHED_HTTP_USER_AGENT`), to reduce Zenodo rate
+  limiting (#11).
+- Optional `zenodo_token` setting (`SNAKEMAKE_STORAGE_CACHED_HTTP_ZENODO_TOKEN`): a Zenodo
+  personal access token sent as Bearer auth to `zenodo.org` for higher rate limits (#11).
+
 ## v0.4 — Generic HTTP(S) support and resumable downloads
 
 - Generic HTTP(S) fallback: any `http://` or `https://` URL is now accepted, with size and
