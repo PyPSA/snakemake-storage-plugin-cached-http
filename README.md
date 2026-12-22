@@ -67,6 +67,17 @@ If you don't explicitly configure it, the plugin will use default settings autom
   - Controls how many files can be downloaded simultaneously
   - No environment variable support
 
+- **user_agent** (optional): `User-Agent` header sent with every request
+  - Default: `snakemake-storage-plugin-cached-http/<version> (+https://github.com/PyPSA/snakemake-storage-plugin-cached-http)`
+  - Zenodo recommends an identifiable agent with contact details, e.g. `MyWorkflow/1.0 (+https://example.com; contact@example.com)`, to reduce rate limiting
+  - Environment variable: `SNAKEMAKE_STORAGE_CACHED_HTTP_USER_AGENT`
+
+- **zenodo_token** (optional): Zenodo personal access token
+  - Default: none (anonymous requests)
+  - Sent as `Authorization: Bearer <token>` to `zenodo.org` only, for higher rate limits
+  - Create one at https://zenodo.org/account/settings/applications/ (no scopes needed)
+  - Environment variable: `SNAKEMAKE_STORAGE_CACHED_HTTP_ZENODO_TOKEN`
+
 ## Usage
 
 Use any HTTP(S) URL directly in your rules. Snakemake automatically routes all HTTP(S) URLs to this plugin:
